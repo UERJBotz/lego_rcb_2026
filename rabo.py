@@ -14,7 +14,7 @@ from comum import globais, coringa
 from comum import LOG, ERRO, ASSERT
 
 ANG_GARRA_FECHADA    = 90
-ANG_GARRA_SEMIABERTA = 60
+ANG_GARRA_SEMIABERTA = 40
 ANG_GARRA_ABERTA     = 0
 
 #! from cores import cor as Cor
