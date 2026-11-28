@@ -1239,29 +1239,38 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
     if dist <= dist_cubo_perto:
         # tem cubo e precisamos ver a cor
         andar_dist_linha(dist)
-        cores_vistas = []
-        for i in range(50):
-        cor = blt.ver_cor_cubo()
-        
-        cor_atual = 0
-        moda = 0
-        cor_moda = Cor.NENHUMA
-        for i in cores_vistas:
-            for j in cores_vistas:
-                if cores_vistas[i] == cores_vistas[j]:
-                    cor_atual += 1
-            
-            if cor_atual > moda:
-                cor_moda = cores_vistas[i]
-            while cores_vistas[i] in cores_vistas
+        def cor_da_moda(): #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            cores_vistas = []
+            for i in range(200):
+                cor = blt.ver_cor_cubo()
+                cores_vistas.append(cor)
 
-        cor = cor_moda
+            count = 1
+            cores_vistas.sort(key=lambda x: x.cor)
+            mapa_cores_count = {}
+            for i, (cor, prox_cor) in enumerate(zip(cores_vistas, cores_vistas[1:])):
+                mapa_cores_count[cor.cor] = count
+                if cor == prox_cor: count += 1
+                else:
+                    mapa_cores_count[cor.cor] = count
+                    count = 1
+            lista = sorted(mapa_cores_count.items())
+            LOG(f"Cor_da_moda: {mapa_cores_count}")
+            LOG(f"lista: {lista}")
+            LOG(f"Cor_da_moda: {Cor(lista[0][0])}")
+            return lista[0][0]
+        blt.abaixar_garra()
+        blt.fechar_garra()
+        cor = Cor(cor=cor_da_moda())
+        LOG(f"Verificar_aresta: {cor}")
             
 
         if cor == Cor.NENHUMA:
             # leitura falsa de distância ou cor errada ou viu inimigo
             LOG("verificar_aresta: cel livre viu cor.NENHUMA*")
             achar_cruzamento_linha(dist_max=dist_max-rodas.distance())
+            blt.abrir_garra()
+            blt.mediar_garra()
             return True, Cor.NENHUMA
         else:
             # pode ter cubo pegável
