@@ -793,7 +793,8 @@ def seguir_linha_até(parada=até_dist_max_ou_cruzamento(TAM_PISTA_TODA),
         if caçamba:
             erro = dir_linha.DIR * (REFL_IDEAL - esq)
         else:
-            erro = dir_linha.mul * (REFL_IDEAL - centro)
+            REFL = (REFL_IDEAL*2)*0.7
+            erro = dir_linha.mul * (REFL - centro)
 
         rodas.drive(vel, pid(erro))
 
