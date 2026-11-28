@@ -1,6 +1,8 @@
 from lib.polyfill import Enum, heappop, heappush
-
-
+try:
+    from cores import cor
+except:
+    nenhuma=0
 class COR:
     VERM = '\033[91m'
     VERD = '\033[92m'
@@ -19,11 +21,10 @@ estado_celula = Enum("estado_celula", ["LIVRE",
 
 class Bloco:
     def __init__(self, estado=estado_celula.LIVRE,
-                       direc=direcionalidade.NENHUMA, mut=False, visitada=False):
+                       direc=direcionalidade.NENHUMA, mut=False):
         self.estado  = estado
         self.direc   = direc
         self.mutável = mut
-        self.visitada= visitada
 
 class Nada(Bloco):
     def __init__(self, estado=estado_celula.OCUPADA,
@@ -35,6 +36,8 @@ class Rua(Bloco):
     def __init__(self, estado=estado_celula.INCERTO,
                        direc=direcionalidade.NENHUMA, mut=False):
         super().__init__(estado, direc, mut)
+        self.visitada=False
+        self.estimativa=None
 
 class Cruz(Rua):
     def __init__(self, estado=estado_celula.LIVRE,
@@ -85,6 +88,16 @@ def tira_obstaculo(pos):
     y, x = pos; cel = mapa[y][x]
     if cel.mutável: #! falhar mais alto
         cel.estado = estado_celula.LIVRE
+
+def estimar_cor(cor, pos):
+    y, x = pos; 
+    print(f"y:{MAPA_Y_MAX-y}, x:{MAPA_X_MAX}")
+    cel = mapa[MAPA_Y_MAX-y][MAPA_X_MAX-x]
+    cel.estimativa = cor
+
+def cor_estimada(pos):
+    y, x = pos; cel = mapa[y][x]
+    return cel.estimativa
 
 def coloca_obstaculo_incerto(pos):
     y, x = pos; cel = mapa[y][x]
@@ -202,7 +215,7 @@ def custo_virada(atual, final):
     if atual == (-final[0], -final[1]): return 2
     return 1
 
-def custo_caminho(caminho, ori, peso_volta=1, peso_giro=1, peso_visitada=0.5):
+def custo_caminho(caminho, ori, peso_volta=0.5, peso_giro=2, peso_visitada=0.5, peso_cor_estimada=2):
     if not caminho: return 9000
     custo = 0
     direção = orientações[ori]
@@ -210,6 +223,13 @@ def custo_caminho(caminho, ori, peso_volta=1, peso_giro=1, peso_visitada=0.5):
         ndireção = (cel_prox[0] - cel[0], cel_prox[1] - cel[1])
         custo += 1 + peso_giro * custo_virada(direção, ndireção)
         if visitada(cel_prox): custo += peso_visitada
+        estimada = cor_estimada(cel_prox)
+        if estimada is not None:
+            try:
+                if estimada == cor.NENHUMA: custo+=peso_cor_estimada
+            except:
+                if estimada == nenhuma: custo+=peso_cor_estimada
+            else: custo-=peso_cor_estimada
         direção = ndireção
 
     custo += peso_volta * heuristica(caminho[-1], (0, 0))

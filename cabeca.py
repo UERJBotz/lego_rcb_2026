@@ -7,7 +7,7 @@ from pybricks.tools      import wait as delay
 from pybricks.robotics   import DriveBase
 
 from lib.caminhos import achar_movimentos, achar_caminhos, tipo_movimento
-from lib.caminhos import coloca_obstaculo, tira_obstaculo, coloca_obstaculo_incerto, visitar
+from lib.caminhos import coloca_obstaculo, tira_obstaculo, coloca_obstaculo_incerto, visitar, estimar_cor
 from lib.caminhos import pegar_celulas_incertas_alcancaveis, imprimir_mapa, custo_caminho
 from lib.caminhos import MAPA_X_MAX, MAPA_Y_MAX
 
@@ -793,8 +793,7 @@ def seguir_linha_até(parada=até_dist_max_ou_cruzamento(TAM_PISTA_TODA),
         if caçamba:
             erro = dir_linha.DIR * (REFL_IDEAL - esq)
         else:
-            REFL = (REFL_IDEAL*2)*0.7
-            erro = dir_linha.mul * (REFL - centro)
+            erro = dir_linha.mul * (REFL_IDEAL - centro)
 
         rodas.drive(vel, pid(erro))
 
@@ -1238,7 +1237,7 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
     if dist <= dist_cubo_perto:
         # tem cubo e precisamos ver a cor
         andar_dist_linha(dist)
-        def cor_da_moda(): #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        def cor_da_moda(): #!
             cores_vistas = []
             for i in range(200):
                 cor = blt.ver_cor_cubo()
@@ -1261,8 +1260,9 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
         blt.abaixar_garra()
         blt.fechar_garra()
         cor = Cor(cor=cor_da_moda())
+        estimar_cor(cor, pos_estimada)
         LOG(f"Verificar_aresta: {cor}")
-            
+
 
         if cor == Cor.NENHUMA:
             # leitura falsa de distância ou cor errada ou viu inimigo
