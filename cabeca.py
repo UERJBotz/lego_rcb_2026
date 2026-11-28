@@ -1170,7 +1170,7 @@ def colocar_cubo_na_caçamba(cor_cubo, max_cubos=NUM_CUBOS_PEGÁVEIS):
 def segurar_cubo(cor=None):
     blt.abaixar_garra()
     blt.fechar_garra()
-    cor_lida = blt.ver_cor_cubo()
+    cor_lida = cor_da_moda()
     cores_cubos_pegos[1] = (
         cor_lida if cor is None else cor
     )
@@ -1231,46 +1231,46 @@ def soltar_cubo_em_cima_caçamba():
 
     cores_cubos_pegos[1] = Cor.NENHUMA
 
+def cor_da_moda():
+    cores_vistas = []
+    for i in range(200):
+        cor = blt.ver_cor_cubo()
+        cores_vistas.append(cor)
+
+    count = 1
+    cores_vistas.sort(key=lambda x: x.cor)
+    mapa_cores_count = {}
+    for i, (cor, prox_cor) in enumerate(zip(cores_vistas, cores_vistas[1:])):
+        mapa_cores_count[cor.cor] = count
+        if cor == prox_cor: count += 1
+        else:
+            mapa_cores_count[cor.cor] = count
+            count = 1
+    lista = sorted(mapa_cores_count.items())
+    cor = Cor(cor=lista[0][0])
+    LOG(f"cor_da_moda: {mapa_cores_count}")
+    LOG(f"lista: {lista}")
+    LOG(f"cor_da_moda: {cor}")
+    return cor
+
 def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_min=DIST_CRUZAMENTO_CUBO//10):
+    AJUSTE_DIST_CUBO = -3
+
     ## estamos no cruzamento virados pra aresta
     rodas.reset()
     achar_não_cruzamento()
     dist = blt.ver_dist_cubo()
     if dist <= dist_cubo_perto:
         # tem cubo e precisamos ver a cor
-        andar_dist_linha(dist)
-        def cor_da_moda(): #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            cores_vistas = []
-            for i in range(200):
-                cor = blt.ver_cor_cubo()
-                cores_vistas.append(cor)
+        andar_dist_linha(dist + AJUSTE_DIST_CUBO)
+        cor = cor_da_moda()
 
-            count = 1
-            cores_vistas.sort(key=lambda x: x.cor)
-            mapa_cores_count = {}
-            for i, (cor, prox_cor) in enumerate(zip(cores_vistas, cores_vistas[1:])):
-                mapa_cores_count[cor.cor] = count
-                if cor == prox_cor: count += 1
-                else:
-                    mapa_cores_count[cor.cor] = count
-                    count = 1
-            lista = sorted(mapa_cores_count.items())
-            LOG(f"Cor_da_moda: {mapa_cores_count}")
-            LOG(f"lista: {lista}")
-            LOG(f"Cor_da_moda: {Cor(lista[0][0])}")
-            return lista[0][0]
-        blt.abaixar_garra()
-        blt.fechar_garra()
-        cor = Cor(cor=cor_da_moda())
-        LOG(f"Verificar_aresta: {cor}")
-            
+        LOG(f"verificar_aresta: {cor}")
 
         if cor == Cor.NENHUMA:
             # leitura falsa de distância ou cor errada ou viu inimigo
             LOG("verificar_aresta: cel livre viu cor.NENHUMA*")
             achar_cruzamento_linha(dist_max=dist_max-rodas.distance())
-            blt.abrir_garra()
-            blt.mediar_garra()
             return True, Cor.NENHUMA
         else:
             # pode ter cubo pegável
