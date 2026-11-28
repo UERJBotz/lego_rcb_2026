@@ -127,13 +127,12 @@ def main():
     blt.SILENCIOSO = True
     luzes.inicial()
 
+    (x, y) = (0,0)
     while True:
         LOG("main: resetou", conta_reset, "vezes")
         blt.levantar_garra()
         blt.retrair_plataforma()
         posicionamento_inicial()
-        pos_estimada = (0,0)
-        visitar(pos_estimada)
 
         if not cores_caçambas:
             descobrir_cor_caçambas()
@@ -142,63 +141,50 @@ def main():
             dar_ré_alinhar_primeiro_bloco()
             posicionamento_inicial()
 
-        dir_linha.mul = dir_linha.DIR
-        while False:
-            LOG("main: varrendo: zerando cubos pegos")
-            cores_cubos_pegos[:] = [Cor.NENHUMA, Cor.NENHUMA]
-            pos_cubos_pegos[:] = [None, None]
+        VARREDURA = True
 
-            LOG(f"main: varrendo: quarteirão {quarteirão_atual}")
+        dir_linha.mul = dir_linha.DIR
+        def começar(pos):
+            global pos_estimada
+            pos_estimada = pos
 
             achar_não_verde_alinhado()
             rodas.straight(DIST_EIXO_SENSOR)
             dir_linha.mul = achar_direção_linha()
             rodas.turn(-rodas.angle())
+            visitar(pos_estimada)
+
+        if VARREDURA:
+            LOG(f"main: varrendo: quarteirão {quarteirão_atual}")
+
+            dist_quarteirão = TAM_QUARTEIRÃO + TAM_FAIXA
+            acertar_orientação("S")
+            for _ in range(y//2): rodas.straight(dist_quarteirão)
+            acertar_orientação("L")
+
+            LOG("main: varredura: entrando na cidade")
+            começar((y,0))
+
             cor, pos_estimada = varredura(pos_estimada, cores_caçambas)
             orientação_estimada = 'L'
 
             y,x = pos_estimada
             imprimir_mapa()
 
-            dar_meia_volta_linha()
-            for _ in range(x):
-                achar_cruzamento_linha(dist_max=TAM_BLOCO)
-                achar_não_cruzamento()
-            LOG("voltando último cruzamento")
-
-            # caminho = achar_caminhos(pos_estimada, (y, 0))
-            # LOG(caminho)
-            # seguir_caminho(caminho)
+            LOG("varredura: voltando último cruzamento")
+            caminho_volta = achar_caminhos(pos_estimada, (y, 0), orientação_estimada)
+            LOG(caminho_volta)
+            seguir_caminho(caminho_volta)
             rodas.straight(DIST_EIXO_SENSOR)
 
-            y,x = pos_estimada = ((y + 2) % MAPA_Y_MAX, x)
-            if cor != Cor.NENHUMA:
-                colocar_cubo_na_caçamba(cor)
-                dar_ré(DIST_VERDE_CAÇAMBA)
-
-            dist_quarteirão = TAM_QUARTEIRÃO + TAM_FAIXA//2
-
-            posicionamento_inicial()
-            for _ in range(y//2):
-                acertar_orientação("S")
-                rodas.straight(dist_quarteirão)
-                acertar_orientação("L")
-                achar_não_verde_alinhado()
-                dar_ré_meio_quarteirão()
-            pos_estimada = (y, 0)
+            y,x = pos_estimada = ((y + 2) % (MAPA_Y_MAX+1), x)
         else:
-            LOG("main: procurando: zerando cubos pegos")
-            cores_cubos_pegos[:] = [Cor.NENHUMA, Cor.NENHUMA]
-            pos_cubos_pegos[:] = [None, None]
+            LOG("main: procura: entrando na cidade")
+            começar((0,0))
 
             LOG("main: procurando")
-            achar_não_verde_alinhado()
-            rodas.straight(DIST_EIXO_SENSOR)
-            dir_linha.mul = achar_direção_linha()
-            rodas.turn(-rodas.angle())
-
             cor, pos_estimada = procura(pos_estimada, cores_caçambas)
-            LOG(f"main: tinha cubo 1 {Cor(cor)} na frente de {pos_estimada}")  #! usar posição guardada do cubo
+            LOG(f"main: tinha cubo 1 {Cor(cor)} na frente de {pos_estimada}") #! usar posição guardada do cubo
             cor, pos_estimada = procura(pos_estimada, cores_caçambas)
             LOG(f"main: tinha cubo 2 {Cor(cor)} na frente de {pos_estimada}") #! usar posição guardada do cubo
 
@@ -208,9 +194,17 @@ def main():
             LOG(f"main: pulando o azul")
             rodas.straight(DIST_EIXO_SENSOR)
 
-            LOG(f"main: indo colocar cubo")
+        [plat, garr] = cores_cubos_pegos
+        if (plat == Cor.NENHUMA) and (garr == Cor.NENHUMA):
+            LOG(f"main: sem cubo, recomeçando")
+        else:
+            LOG(f"main: indo colocar cubo: {cores_cubos_pegos}")
             colocar_cubos_nas_caçambas(cores_cubos_pegos)
             dar_ré(DIST_VERDE_CAÇAMBA)
+
+        LOG("main: zerando cubos pegos")
+        cores_cubos_pegos[:] = [Cor.NENHUMA, Cor.NENHUMA]
+        pos_cubos_pegos[:] = [None, None]
 
 def test():
     global orientação_estimada, pos_estimada, na_grade, cores_caçambas
@@ -468,7 +462,10 @@ class mudar_velocidade():
         self.rodas.settings(*self.conf_anterior)
 
 def SucessoOuCatástrofe(*args):
-    ERRO("SUCESSO OU CATÁSTROFE", *args) #! if DEBUG: raise ...
+    if DEBUG:
+        raise Exception("SUCESSO OU CATÁSTROFE", *args)
+    ERRO("SUCESSO OU CATÁSTROFE", *args)
+
 
 def inverte_orientação(ori=None):
     if ori == None: ori = orientação_estimada
@@ -1108,9 +1105,11 @@ def posicionamento_inicial():
 
 def colocar_cubos_nas_caçambas(cores_cubos, max_cubos=NUM_CUBOS_PEGÁVEIS):
     [plat, garr] = cores_cubos
-    colocar_cubo_na_caçamba(garr)
-    posicionamento_inicial()
-    colocar_cubo_na_caçamba(plat)
+    if garr != Cor.NENHUMA:
+        colocar_cubo_na_caçamba(garr)
+        posicionamento_inicial()
+    if plat != Cor.NENHUMA:
+        colocar_cubo_na_caçamba(plat)
 
 def colocar_cubo_na_caçamba(cor_cubo, max_cubos=NUM_CUBOS_PEGÁVEIS):
     global cubos_caçambas
@@ -1130,13 +1129,11 @@ def colocar_cubo_na_caçamba(cor_cubo, max_cubos=NUM_CUBOS_PEGÁVEIS):
 
     achar_não_verde_alinhado()
     LOG("alinhar_caçambas: viu não verde (espera amarelo)")
-    WAIT(2000)
     dar_ré_meio_quarteirão()
 
     virar_direita()
     achar_não_verde_alinhado()
     LOG("alinhar_caçambas: viu não verde (espera vermelho)")
-    WAIT(2000)
 
     dar_ré(DIST_BORDA_CAÇAMBA + AJUSTE_BORDA_CAÇAMBA)
     dar_meia_volta()
@@ -1165,32 +1162,34 @@ def colocar_cubo_na_caçamba(cor_cubo, max_cubos=NUM_CUBOS_PEGÁVEIS):
             cubos_caçambas[i] += 1
             return
 
-    SucessoOuCatástrofe("sem lugar pro cubo nas caçambas")
+    #! SucessoOuCatástrofe("sem lugar pro cubo nas caçambas")
 
 def segurar_cubo(cor=None):
     blt.abaixar_garra()
     blt.fechar_garra()
     cor_lida = blt.ver_cor_cubo()
-    if cor is None: cor = cor_lida
-    cores_cubos_pegos[1] = cor
-    return cor_lida
+    cores_cubos_pegos[1] = (
+        cor_lida if cor is None else cor
+    )
+    return cores_cubos_pegos[1]
 
-def colocar_cubo_na_plataforma(cor):
+def colocar_cubo_na_plataforma():
     blt.levantar_garra()
     blt.estender_plataforma()
     blt.mediar_garra()
     blt.abrir_garra()
 
-    cores_cubos_pegos[0] = cor
+    cores_cubos_pegos[0] = cores_cubos_pegos[1]
+    cores_cubos_pegos[1] = Cor.NENHUMA
 
-def pegar_cubo(cor):
+def pegar_cubo(cor=None):
     [cubo_plataforma, _] = cores_cubos_pegos
     if cubo_plataforma == Cor.NENHUMA:
         # primeiro cubo
         LOG(f"pegar_cubo: primeiro cubo: {Cor(cor)}")
         cor = segurar_cubo(cor)
         LOG(f"pegar_cubo: substituindo por cor.{Cor(cor)}")
-        colocar_cubo_na_plataforma(cor)
+        colocar_cubo_na_plataforma()
         blt.levantar_garra()
         blt.sacodir_plataforma()
         blt.mostrar_cubos(cores_cubos_pegos)
@@ -1245,6 +1244,7 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
             return True, Cor.NENHUMA
         else:
             # pode ter cubo pegável
+            cor = segurar_cubo()
             rejeitado = False
             if cor == Cor.BRANCO:
                 LOG(f"verificar_aresta: cubo BRANCO")
@@ -1258,6 +1258,8 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
 
             if rejeitado:
                 # cubo impegável
+                blt.abrir_garra()
+                blt.mediar_garra()
                 andado = rodas.distance()
                 dar_ré(andado)
                 LOG(f"verificar_aresta: {andado=}, {dist=}")
@@ -1265,7 +1267,8 @@ def verificar_aresta(dist_cubo_perto=TAM_BLOCO, dist_max=TAM_QUARTEIRÃO, dist_m
             else:
                 # um cubo pegável
                 LOG(f"verificar_aresta: viu cor.{Cor(cor)}")
-                pegar_cubo(cor)
+                cor = pegar_cubo(cor)
+                LOG(f"verificar_aresta: cor agora cor.{Cor(cor)}")
 
                 achar_cruzamento_linha(dist_max=dist_max-rodas.distance())
                 return True, cor
@@ -1343,8 +1346,7 @@ def varredura(pos_estimada, caçambas):
         prev = (y,x)
         cor, (y,x) = atravessa_rua_pegando_cubo_ou_nao(((y, x), (y, x+2)))
 
-        if (y,x) == prev:
-            break
+        if (y,x) == prev: break
         if cor != Cor.NENHUMA:
             return cor, (y,x)
 
