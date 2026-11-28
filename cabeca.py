@@ -171,6 +171,9 @@ def main():
             y,x = pos_estimada
             imprimir_mapa()
 
+            LOG("varredura: procurando depois do possível primeiro cubo")
+            cor, pos_estimada = procura(pos_estimada, cores_caçambas)
+
             LOG("varredura: voltando último cruzamento")
             caminho_volta = achar_caminhos(pos_estimada, (y, 0), orientação_estimada)
             LOG(caminho_volta)
