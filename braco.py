@@ -14,12 +14,12 @@ import cores
 
 
 grau_mm = 6000/630 # 9.52º/mm -> 95.2º/cm
-DESCIDA_MAX_GARRA  = 260#mm
-DESCIDA_PLATAFORMA = 140#mm
+DESCIDA_MAX_GARRA  = 120#mm
+DESCIDA_PLATAFORMA = 60#mm
 VEL_DESCER_GARRA   = 800
 
 RAIO_ENGRENAGEM = 9#mm
-DIST_PLATAFORMA = 60#mm
+DIST_PLATAFORMA = 64#mm
 ANG_PLATAFORMA  = DIST_PLATAFORMA*RAIO_ENGRENAGEM
 VEL_RETRAIR_PLATAFORMA = 240
 
@@ -174,6 +174,7 @@ def retrai_plataforma(vel=VEL_RETRAIR_PLATAFORMA):
     globais.motor_plataforma.run_until_stalled(-vel, then=Stop.COAST, duty_limit=None)
 
 def sacode_plataforma(num_sacudidas, vel=VEL_RETRAIR_PLATAFORMA):
+    retrai_plataforma()
     for _ in range(num_sacudidas):
         globais.motor_plataforma.run_angle(vel, ANG_PLATAFORMA/4, then=Stop.HOLD, wait=True)
         retrai_plataforma(vel=vel*10)
