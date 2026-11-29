@@ -1204,7 +1204,7 @@ def pegar_cubo(cor=None):
         blt.levantar_garra()
         #blt.estender_plataforma()
         #blt.mediar_garra()
-        #blt.abrir_garra()
+        #blt.abrir_meia_garra()
         #blt.fechar_garra()
         blt.mostrar_cubos(cores_cubos_pegos)
 
