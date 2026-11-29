@@ -1,7 +1,8 @@
 import blt
 
 from time import ticks_ms as millis, sleep_ms as delay
-from machine import I2C, SoftI2C, Pin, PWM
+from lib.servo_vendra import ServoVendra
+from machine import I2C, SoftI2C, Pin, PWM, UART
 from bleradio import BLERadio
 from tcs3472 import TCS34725
 from vl53l0x import VL53L0X
@@ -152,11 +153,14 @@ def setup():
     LOG(f"-> i2c: caçamba{i2c_caçamba.scan()},",
                    f"cubo{i2c_cubo.scan()}")
 
-    servo_garra, servo_cinza = servos = [
-        Servo(Pin(17)), Servo(Pin(18), min_pulse=1000, max_pulse=2000)
-    ]
-    for s in servos: s.angle(ANG_GARRA_ABERTA, wait=200)
-    for s in servos: s.off()
+    servo_garra = ServoVendra(
+        UART(1, baudrate=ServoVendra.BAUD_RATE,
+            tx=Pin(17), rx=Pin(18), bits=8, parity=None, stop=1,
+            timeout=1, timeout_char=1,
+        ),
+        36
+    )
+    servo_garra.angle(ANG_GARRA_ABERTA, wait=200) 
 
     barra_led = NeoPixel(Pin(5), 12)
 
@@ -204,8 +208,16 @@ def main(hub):
         elif comando == blt.cmd.ver_dist_sensor_cubo:
             blt.enviar_resposta(blt.rsp.dist_sensor_cubo, dist_cubo)
         elif comando == blt.cmd.fecha_garra:
-            servo_garra.angle(ANG_GARRA_FECHADA)
-            blt.enviar_resposta(blt.rsp.fechei)
+            posicao = servo_garra.fechar_e_segurar(ANG_GARRA_FECHADA)
+            if posicao is None:
+                LOG("Falha ao ler a posicao do servo da garra")
+            else:
+                LOG(
+                    "Garra em {} contagens ({} graus)".format(
+                        posicao, posicao * 270 // 1023
+                    )
+                )
+                blt.enviar_resposta(blt.rsp.fechei)
         elif comando == blt.cmd.abre_garra:
             servo_garra.angle(ANG_GARRA_ABERTA)
             blt.enviar_resposta(blt.rsp.abri)
