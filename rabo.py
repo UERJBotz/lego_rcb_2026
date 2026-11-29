@@ -1,7 +1,7 @@
 import blt
 
 from time import ticks_ms as millis, sleep_ms as delay
-from lib.servo_vendra import ServoVendra
+from servo_vendra import ServoVendra
 from machine import I2C, SoftI2C, Pin, PWM, UART
 from bleradio import BLERadio
 from tcs3472 import TCS34725
@@ -172,7 +172,19 @@ def main(hub):
 
     cmd = None
     cor_caçamba = cor_garra = 0
+    garra_fechada = False
     while True:
+        if garra_fechada:
+            posicao = servo_garra.fechar_e_segurar(ANG_GARRA_FECHADA)
+            if posicao is None:
+                LOG("Falha ao ler a posicao do servo da garra")
+            else:
+                LOG(
+                    "Garra em {} contagens ({} graus)".format(
+                        posicao, posicao * 270 // 1023
+                    )
+                )
+
         cor_cubo     = sensor_cubo.cor_se_perto()
         cor_caçamba  = sensor_caçamba.cor_se_perto(cacamba=True)
 
@@ -208,20 +220,14 @@ def main(hub):
         elif comando == blt.cmd.ver_dist_sensor_cubo:
             blt.enviar_resposta(blt.rsp.dist_sensor_cubo, dist_cubo)
         elif comando == blt.cmd.fecha_garra:
-            posicao = servo_garra.fechar_e_segurar(ANG_GARRA_FECHADA)
-            if posicao is None:
-                LOG("Falha ao ler a posicao do servo da garra")
-            else:
-                LOG(
-                    "Garra em {} contagens ({} graus)".format(
-                        posicao, posicao * 270 // 1023
-                    )
-                )
-                blt.enviar_resposta(blt.rsp.fechei)
+            garra_fechada = True
+            blt.enviar_resposta(blt.rsp.fechei)
         elif comando == blt.cmd.abre_garra:
+            garra_fechada = False
             servo_garra.angle(ANG_GARRA_ABERTA)
             blt.enviar_resposta(blt.rsp.abri)
         elif comando == blt.cmd.abre_meia_garra:
+            garra_fechada = False
             servo_garra.angle(ANG_GARRA_SEMIABERTA)
             blt.enviar_resposta(blt.rsp.abri_meia_garra)
         elif comando == blt.cmd.mostrar_cor:

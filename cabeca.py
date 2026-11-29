@@ -218,7 +218,7 @@ def test():
         global BOTÕES_DESLIGA
         BOTÕES_DESLIGA = {Button.CENTER}
 
-    if True:
+    if False:
         if False: tira_obstaculo((0,2))
         if False: tira_obstaculo((0,4))
         if False: tira_obstaculo((1,5))
@@ -382,7 +382,7 @@ def test():
         blt.abrir_garra()
         blt.levantar_garra()
 
-    if False:
+    if True:
         # Logica colocar um cubo na plataforma.
         LOG("retrai_plataforma")
         blt.retrair_plataforma()
@@ -402,6 +402,7 @@ def test():
         blt.estender_plataforma()
         LOG("mediar_garra")
         blt.mediar_garra()
+        blt.abrir_meia_garra()
         blt.abrir_garra()
         blt.levantar_garra()
         bipes.separador()
@@ -437,6 +438,7 @@ def test():
         blt.levantar_garra()
         blt.retrair_plataforma()
         blt.mediar_garra()
+        blt.abrir_meia_garra()
         blt.abrir_garra()
 
     LOG("fim do teste")

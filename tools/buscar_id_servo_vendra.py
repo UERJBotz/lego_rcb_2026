@@ -1,6 +1,6 @@
 from machine import Pin, UART
 
-from lib.servo_vendra import ServoVendra
+from servo_vendra import ServoVendra
 
 uart = UART(
     1,

@@ -56,10 +56,10 @@ rabo:: cores.py
 	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: lib/polyfill.py
 	$(AMPY) --port $(PORTA_RABO) put $< $<
-rabo:: lib/servo_vendra.py
-	$(AMPY) --port $(PORTA_RABO) put $< $<
+rabo:: firmware/servo_vendra.py
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo_buscar_id:
-	$(AMPY) --port $(PORTA_RABO) put lib/servo_vendra.py lib/servo_vendra.py
+	$(AMPY) --port $(PORTA_RABO) put firmware/servo_vendra.py
 	$(AMPY) --port $(PORTA_RABO) run tools/buscar_id_servo_vendra.py
 rabo:: firmware/tcs3472.py
 	$(AMPY) --port $(PORTA_RABO) put $<
