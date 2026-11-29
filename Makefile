@@ -6,6 +6,7 @@ AMPY     = .venv/bin/ampy
 
 NOME_CABECA = "spike1"
 NOME_BRACO  = "spike0"
+PORTA_RABO ?= /dev/ttyUSB0
 
 UPLOAD = $(PYTHON) tools/upload.py
 RUN    = $(PYTHON) tools/run.py
@@ -52,17 +53,22 @@ $(TESTE_BRACO): braco.py
 # #! if ! "$(AMPY) get $<"; then echo "não tá" fi
 rabo:: rabo_principais
 rabo:: cores.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: lib/polyfill.py
-	$(AMPY) --port /dev/ttyUSB0 put $< $<
+	$(AMPY) --port $(PORTA_RABO) put $< $<
+rabo:: lib/servo_vendra.py
+	$(AMPY) --port $(PORTA_RABO) put $< $<
+rabo_buscar_id:
+	$(AMPY) --port $(PORTA_RABO) put lib/servo_vendra.py lib/servo_vendra.py
+	$(AMPY) --port $(PORTA_RABO) run tools/buscar_id_servo_vendra.py
 rabo:: firmware/tcs3472.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: firmware/vl53l0x.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: firmware/boot.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: firmware/bleradio.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo:: rabo_monitor
 
 .PHONY: rabo_principais rabo_monitor
@@ -71,13 +77,13 @@ rabo_principais:: rabo_main
 rabo_principais:: rabo_blt
 rabo_principais:: rabo_comum
 rabo_main: rabo.py
-	$(AMPY) --port /dev/ttyUSB0 put $< main.py
+	$(AMPY) --port $(PORTA_RABO) put $< main.py
 rabo_blt: bluetooth.py
-	$(AMPY) --port /dev/ttyUSB0 put $< blt.py
+	$(AMPY) --port $(PORTA_RABO) put $< blt.py
 rabo_comum: comum.py
-	$(AMPY) --port /dev/ttyUSB0 put $<
+	$(AMPY) --port $(PORTA_RABO) put $<
 rabo_monitor:
-	minicom -D /dev/ttyUSB0
+	minicom -D $(PORTA_RABO)
 
 .PHONY: clean
 clean:
